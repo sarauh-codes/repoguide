@@ -3,8 +3,6 @@
 An AI assistant that helps developers understand an unfamiliar Python repository by
 answering plain-English questions with evidence from the repository's files.
 
-The full plan is in [requirement.md](requirement.md).
-
 ## Status
 
 **Implemented**
