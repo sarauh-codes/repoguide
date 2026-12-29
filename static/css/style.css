@@ -1,0 +1,43 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1c2330;
+  background: #f5f6f8;
+}
+
+main {
+  max-width: 40rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+}
+
+button {
+  margin-top: 0.5rem;
+  padding: 0.4rem 1.25rem;
+  font: inherit;
+}
+
+.status {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #8a93a3;
+  background: #fff;
+}
+
+.status.ok { border-color: #1a7f4b; }
+.status.error { border-color: #b3261e; }
+
+.note { color: #5a6372; font-size: 0.9rem; }
