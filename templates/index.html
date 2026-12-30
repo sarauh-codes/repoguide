@@ -13,6 +13,19 @@
 
     <p id="status" class="status" role="status">Checking the backend…</p>
 
+    <form id="scan-form">
+      <label for="folder">Repository folder</label>
+      <input id="folder" type="text" placeholder="C:\Users\you\my-project" autocomplete="off" required>
+      <button type="submit">Scan</button>
+    </form>
+    <p id="scan-message" role="status"></p>
+    <section id="results" hidden>
+      <h2 id="files-title">Files found</h2>
+      <ul id="files" class="paths"></ul>
+      <h2 id="skipped-title">Skipped</h2>
+      <ul id="skipped" class="paths"></ul>
+    </section>
+
     <form>
       <label for="question">Your question</label>
       <textarea id="question" rows="3" placeholder="Where is user login handled?" disabled></textarea>

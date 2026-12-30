@@ -9,11 +9,11 @@ answering plain-English questions with evidence from the repository's files.
 
 - Flask backend with a status route (`/api/status`)
 - A simple web page that shows whether the backend is running
-- Route tests
+- Scanning a local folder: lists supported files and shows what was skipped and why
+- Scanner and route tests, plus a small `sample_repo/` to try it on
 
 **Planned, not built yet**
 
-- Choosing and scanning a local repository
 - Chunking, embeddings and a local Chroma store
 - Semantic search and LLM answers with file and line citations
 
@@ -57,8 +57,22 @@ On macOS or Linux, use `python3 -m venv .venv`, then `.venv/bin/python` in place
 
 Open http://127.0.0.1:5000. Press `Ctrl+C` in the terminal to stop the server.
 
+To try the scanner, paste the full path of a folder, such as this project's
+`sample_repo`, and press **Scan**.
+
 Calling the virtual environment's Python directly means you do not have to activate
 it first.
+
+## What the scanner reads
+
+- **Listed:** `.py`, `.md`, `.txt`, `.toml`, `.yaml` and `.yml` files up to 1 MB of UTF-8 text.
+- **Not entered:** `.git`, virtual environments, caches, `node_modules`, `build`, `dist`,
+  and folder links.
+- **Skipped as possible secrets:** `.env` files, key files, files named like secrets or
+  credentials, and files containing a private key block.
+
+Secret detection is not complete. A password or API key typed into an ordinary source
+file **will not** be detected.
 
 ## Test
 
@@ -72,6 +86,8 @@ it first.
 app.py            Starts the server
 config.py         Settings from environment variables
 repoguide/web.py  Web routes
+repoguide/scanner.py  Finds the files that are safe to read
+sample_repo/      Small project for trying the scanner
 templates/        HTML
 static/           CSS and JavaScript
 tests/            Automated tests

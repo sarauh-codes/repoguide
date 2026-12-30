@@ -14,4 +14,47 @@ async function checkStatus() {
   }
 }
 
+// Show a list of strings. textContent keeps odd file names from being read as HTML.
+function fillList(id, lines) {
+  const items = lines.map((line) => {
+    const item = document.createElement("li");
+    item.textContent = line;
+    return item;
+  });
+  document.getElementById(id).replaceChildren(...items);
+}
+
+async function scanFolder(event) {
+  event.preventDefault();
+  const message = document.getElementById("scan-message");
+  const results = document.getElementById("results");
+  const button = event.target.querySelector("button");
+  results.hidden = true;
+  button.disabled = true;
+  message.textContent = "Scanning…";
+  try {
+    const response = await fetch("/api/scan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: document.getElementById("folder").value }),
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      message.textContent = data.error;
+      return;
+    }
+    fillList("files", data.files);
+    fillList("skipped", data.skipped.map((item) => `${item.path} (${item.reason})`));
+    document.getElementById("files-title").textContent = `Files found (${data.files.length})`;
+    document.getElementById("skipped-title").textContent = `Skipped (${data.skipped.length})`;
+    message.textContent = data.files.length ? "Scan finished." : "No supported files found.";
+    results.hidden = false;
+  } catch (error) {
+    message.textContent = "The scan failed. Is the server still running?";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+document.getElementById("scan-form").addEventListener("submit", scanFolder);
 checkStatus();
