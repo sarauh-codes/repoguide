@@ -11,6 +11,7 @@ from pathlib import Path
 
 SUPPORTED_EXTENSIONS = {".py", ".md", ".txt", ".toml", ".yaml", ".yml"}
 MAX_FILE_BYTES = 1_000_000
+MAX_FILES = 5_000  # in one scan, not counting ignored folders
 
 IGNORED_FOLDERS = {
     ".git", ".hg", ".svn", ".venv", "venv", "env", "__pycache__", ".pytest_cache",
@@ -142,6 +143,7 @@ def scan(folder):
             raise ScanError("That folder cannot be read.")
         result.skipped.append(Skipped(relative(Path(error.filename)) + "/", "unreadable"))
 
+    seen = 0
     for current, folders, files in os.walk(root, onerror=unreadable):
         current = Path(current)
 
@@ -154,6 +156,14 @@ def scan(folder):
             else:
                 keep.append(name)
         folders[:] = keep
+
+        # Refuse outright: a partial list would look complete.
+        seen += len(files)
+        if seen > MAX_FILES:
+            raise ScanError(
+                f"That folder has too many files (more than {MAX_FILES:,}). "
+                "Choose a smaller folder."
+            )
 
         for name in files:
             try:

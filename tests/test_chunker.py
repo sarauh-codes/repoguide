@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from repoguide import chunker
+from repoguide.scanner import ScanError
 from repoguide.chunker import (
     MAX_CHUNK_CHARS, MAX_CHUNK_LINES, MAX_CHUNKS_PER_FILE, OVERLAP_LINES,
     chunk_repository, chunk_text,
@@ -139,3 +140,15 @@ def test_sample_repo_line_numbers_match_the_real_files():
     for path in result.files:
         text = (root / path).read_text(encoding="utf-8")
         assert_matches(text, [c for c in result.chunks if c.path == path])
+
+
+def test_refuses_a_folder_with_too_many_chunks(tmp_path, monkeypatch):
+    monkeypatch.setattr(chunker, "MAX_TOTAL_CHUNKS", 2)
+    (tmp_path / "a.py").write_text("x = 1\n")
+    (tmp_path / "b.py").write_text("x = 2\n")
+
+    assert len(chunk_repository(tmp_path).chunks) == 2
+
+    (tmp_path / "c.py").write_text("x = 3\n")
+    with pytest.raises(ScanError, match="too much text"):
+        chunk_repository(tmp_path)

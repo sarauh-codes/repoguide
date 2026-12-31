@@ -1,0 +1,12 @@
+[
+  {"question": "Where is user login handled?", "expected_file": "app/auth.py"},
+  {"question": "How are passwords protected before they are stored?", "expected_file": "app/auth.py"},
+  {"question": "Where does the program start?", "expected_file": "app/main.py"},
+  {"question": "How are users saved to disk?", "expected_file": "app/storage.py"},
+  {"question": "What happens if the users file does not exist?", "expected_file": "app/storage.py"},
+  {"question": "What message does a new person receive after signing up?", "expected_file": "app/emailer.py"},
+  {"question": "When is delivery free?", "expected_file": "app/pricing.py"},
+  {"question": "How is tax added to an order?", "expected_file": "app/pricing.py"},
+  {"question": "How do I mark a to-do item as finished?", "expected_file": "app/tasks.py"},
+  {"question": "Where are the tests for login?", "expected_file": "tests/test_auth.py"}
+]

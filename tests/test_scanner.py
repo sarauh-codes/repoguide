@@ -9,6 +9,7 @@ import subprocess
 
 import pytest
 
+from repoguide import scanner
 from repoguide.scanner import MAX_FILE_BYTES, ScanError, UnsafeFile, read_safe, scan
 
 
@@ -218,3 +219,16 @@ def test_read_safe_refuses_a_path_outside_the_folder(tmp_path):
 
     with pytest.raises(UnsafeFile, match="leaves the folder"):
         read_safe((tmp_path / "repo").resolve(), "../outside.txt")
+
+
+def test_refuses_a_folder_with_too_many_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(scanner, "MAX_FILES", 3)
+    for name in ["a.py", "b.html", "pkg/c.py"]:
+        write(tmp_path, name)
+    write(tmp_path, ".git/ignored.py")  # ignored folders do not count
+
+    assert scan(tmp_path).files == ["a.py", "pkg/c.py"]
+
+    write(tmp_path, "d.html")  # skipped files count too: they still cost time
+    with pytest.raises(ScanError, match="too many files"):
+        scan(tmp_path)

@@ -81,6 +81,11 @@ file **will not** be detected.
 - Neighbouring chunks share up to 5 lines.
 - A line longer than 800 characters is cut into pieces with the same line number.
 - A file needing more than 200 chunks is skipped as too large to chunk.
+- A folder with more than 5,000 files (ignored folders not counted) or 5,000 chunks is
+  refused. Choose a smaller folder.
+
+`tests/search_questions.json` lists questions about `sample_repo/` and the file that answers
+each one. Search will be measured against it once it is built.
 
 ## Test
 

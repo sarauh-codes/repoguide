@@ -80,5 +80,6 @@ def test_sample_repo_scans_cleanly():
     result = scan(Path(__file__).resolve().parent.parent / "sample_repo")
 
     assert result.files == [
-        "README.md", "app/auth.py", "app/main.py", "app/tasks.py", "tests/test_auth.py",
+        "README.md", "app/auth.py", "app/emailer.py", "app/main.py", "app/pricing.py",
+        "app/storage.py", "app/tasks.py", "tests/test_auth.py",
     ]

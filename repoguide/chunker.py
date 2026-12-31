@@ -5,7 +5,7 @@ Later phases turn each piece into an embedding, and cite its lines in answers.
 
 from dataclasses import dataclass
 
-from repoguide.scanner import Skipped, UnsafeFile, read_safe, scan
+from repoguide.scanner import ScanError, Skipped, UnsafeFile, read_safe, scan
 
 # The embedding model planned for search reads only about 256 tokens, so pieces
 # are kept small. These are estimates to check against its real token counter.
@@ -13,6 +13,7 @@ MAX_CHUNK_CHARS = 800
 MAX_CHUNK_LINES = 40
 OVERLAP_LINES = 5
 MAX_CHUNKS_PER_FILE = 200
+MAX_TOTAL_CHUNKS = 5_000
 
 
 @dataclass
@@ -107,5 +108,7 @@ def chunk_repository(folder):
             continue
         result.files.append(path)
         result.chunks.extend(chunks)
+        if len(result.chunks) > MAX_TOTAL_CHUNKS:
+            raise ScanError("That folder has too much text. Choose a smaller folder.")
     result.skipped.sort(key=lambda item: item.path)
     return result
