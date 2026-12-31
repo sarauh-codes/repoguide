@@ -35,6 +35,10 @@ class ScanError(ValueError):
     """The folder cannot be scanned. The message is safe to show to the user."""
 
 
+class UnsafeFile(Exception):
+    """A file that must not be read. The message is the reason."""
+
+
 @dataclass
 class Skipped:
     path: str  # relative to the repository; folders end with "/"
@@ -45,6 +49,7 @@ class Skipped:
 class ScanResult:
     files: list = field(default_factory=list)
     skipped: list = field(default_factory=list)
+    root: Path = None  # the resolved folder that was scanned
 
 
 def _matches(name, patterns):
@@ -61,40 +66,59 @@ def _folder_skip_reason(path):
     return None
 
 
-def _file_skip_reason(path, root):
-    """Return why a file must not be read, or None if it is fine."""
+def _read_checked(path, root):
+    """Return the file's text, or raise UnsafeFile if it must not be read."""
     target = path
     if path.is_symlink():
         target = path.resolve()
         if not target.is_relative_to(root):
-            return "link leaves the folder"
+            raise UnsafeFile("link leaves the folder")
         # The rules apply to where the link points, not only to its own name.
         folders = target.relative_to(root).parts[:-1]
         if any(_matches(part, SECRET_FOLDERS) for part in folders):
-            return "possible secret"
+            raise UnsafeFile("possible secret")
         if any(_matches(part, IGNORED_FOLDERS) for part in folders):
-            return "ignored folder"
+            raise UnsafeFile("ignored folder")
 
     if _matches(path.name, SECRET_FILES) or _matches(target.name, SECRET_FILES):
-        return "possible secret"
+        raise UnsafeFile("possible secret")
     if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
-        return "unsupported type"
+        raise UnsafeFile("unsupported type")
 
     try:
         if target.stat().st_size > MAX_FILE_BYTES:
-            return "too large"
+            raise UnsafeFile("too large")
         content = target.read_bytes()
-        content.decode("utf-8")
+        # "utf-8-sig" also drops the invisible mark some Windows editors put first.
+        text = content.decode("utf-8-sig")
     except UnicodeDecodeError:
-        return "binary file"
+        raise UnsafeFile("binary file")
     except OSError:
-        return "unreadable"
+        raise UnsafeFile("unreadable")
 
     if b"\0" in content:
-        return "binary file"
+        raise UnsafeFile("binary file")
     if PRIVATE_KEY.search(content):
-        return "possible secret"
-    return None
+        raise UnsafeFile("possible secret")
+    return text
+
+
+def read_safe(root, relative):
+    """Read one file under the resolved folder `root`, repeating every safety check.
+
+    This is the only way other modules should get a file's text, because a file
+    can change between the scan and the read.
+    """
+    parts = Path(relative).parts
+    if Path(relative).anchor or ".." in parts:
+        raise UnsafeFile("link leaves the folder")
+    folder = root
+    for name in parts[:-1]:
+        folder = folder / name
+        reason = _folder_skip_reason(folder)
+        if reason:
+            raise UnsafeFile(reason)
+    return _read_checked(root / relative, root)
 
 
 def scan(folder):
@@ -108,7 +132,7 @@ def scan(folder):
     if not root.is_dir():
         raise ScanError("That path is not a folder on this computer.")
 
-    result = ScanResult()
+    result = ScanResult(root=root)
 
     def relative(path):
         return path.relative_to(root).as_posix()
@@ -132,9 +156,10 @@ def scan(folder):
         folders[:] = keep
 
         for name in files:
-            reason = _file_skip_reason(current / name, root)
-            if reason:
-                result.skipped.append(Skipped(relative(current / name), reason))
+            try:
+                _read_checked(current / name, root)
+            except UnsafeFile as reason:
+                result.skipped.append(Skipped(relative(current / name), str(reason)))
             else:
                 result.files.append(relative(current / name))
 

@@ -10,11 +10,12 @@ answering plain-English questions with evidence from the repository's files.
 - Flask backend with a status route (`/api/status`)
 - A simple web page that shows whether the backend is running
 - Scanning a local folder: lists supported files and shows what was skipped and why
-- Scanner and route tests, plus a small `sample_repo/` to try it on
+- Chunking: splits files into small pieces that keep their path and line numbers
+- Scanner, chunker and route tests, plus a small `sample_repo/` to try it on
 
 **Planned, not built yet**
 
-- Chunking, embeddings and a local Chroma store
+- Embeddings and a local Chroma store
 - Semantic search and LLM answers with file and line citations
 
 There are no AI features yet, so no API key is needed.
@@ -58,7 +59,7 @@ On macOS or Linux, use `python3 -m venv .venv`, then `.venv/bin/python` in place
 Open http://127.0.0.1:5000. Press `Ctrl+C` in the terminal to stop the server.
 
 To try the scanner, paste the full path of a folder, such as this project's
-`sample_repo`, and press **Scan**.
+`sample_repo`, and press **Scan**. Each file is listed with its chunk count and line ranges.
 
 Calling the virtual environment's Python directly means you do not have to activate
 it first.
@@ -74,6 +75,13 @@ it first.
 Secret detection is not complete. A password or API key typed into an ordinary source
 file **will not** be detected.
 
+## How files are split
+
+- A chunk is at most 800 characters and 40 lines, and ends at a blank line where it can.
+- Neighbouring chunks share up to 5 lines.
+- A line longer than 800 characters is cut into pieces with the same line number.
+- A file needing more than 200 chunks is skipped as too large to chunk.
+
 ## Test
 
 ```powershell
@@ -87,6 +95,7 @@ app.py            Starts the server
 config.py         Settings from environment variables
 repoguide/web.py  Web routes
 repoguide/scanner.py  Finds the files that are safe to read
+repoguide/chunker.py  Splits files into chunks with line numbers
 sample_repo/      Small project for trying the scanner
 templates/        HTML
 static/           CSS and JavaScript

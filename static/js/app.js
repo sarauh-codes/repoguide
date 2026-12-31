@@ -24,6 +24,18 @@ function fillList(id, lines) {
   document.getElementById(id).replaceChildren(...items);
 }
 
+// "app.py: 2 chunks, lines 1-40, 36-60"
+function describeFile(path, chunks) {
+  const ranges = chunks
+    .filter((chunk) => chunk.path === path)
+    .map((chunk) => `${chunk.start_line}-${chunk.end_line}`);
+  if (ranges.length === 0) {
+    return `${path}: 0 chunks`;
+  }
+  const word = ranges.length === 1 ? "chunk" : "chunks";
+  return `${path}: ${ranges.length} ${word}, lines ${ranges.join(", ")}`;
+}
+
 async function scanFolder(event) {
   event.preventDefault();
   const message = document.getElementById("scan-message");
@@ -43,7 +55,7 @@ async function scanFolder(event) {
       message.textContent = data.error;
       return;
     }
-    fillList("files", data.files);
+    fillList("files", data.files.map((path) => describeFile(path, data.chunks)));
     fillList("skipped", data.skipped.map((item) => `${item.path} (${item.reason})`));
     document.getElementById("files-title").textContent = `Files found (${data.files.length})`;
     document.getElementById("skipped-title").textContent = `Skipped (${data.skipped.length})`;

@@ -41,6 +41,8 @@ def test_scan_lists_files_and_skipped_items(client, tmp_path):
     assert response.get_json() == {
         "files": ["app.py"],
         "skipped": [{"path": ".env", "reason": "possible secret"}],
+        # Line ranges only: the file text is not sent to the page.
+        "chunks": [{"path": "app.py", "start_line": 1, "end_line": 1}],
     }
     assert b"fake-value" not in response.data
 
@@ -77,4 +79,6 @@ def test_home_page_has_a_scan_form(client):
 def test_sample_repo_scans_cleanly():
     result = scan(Path(__file__).resolve().parent.parent / "sample_repo")
 
-    assert result.files == ["README.md", "app/auth.py", "app/main.py", "tests/test_auth.py"]
+    assert result.files == [
+        "README.md", "app/auth.py", "app/main.py", "app/tasks.py", "tests/test_auth.py",
+    ]

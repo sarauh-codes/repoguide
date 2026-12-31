@@ -9,7 +9,7 @@ import subprocess
 
 import pytest
 
-from repoguide.scanner import MAX_FILE_BYTES, ScanError, scan
+from repoguide.scanner import MAX_FILE_BYTES, ScanError, UnsafeFile, read_safe, scan
 
 
 def write(root, relative, content="hello\n"):
@@ -191,3 +191,30 @@ def test_accepts_a_quoted_path(tmp_path):
     write(tmp_path, "a.py")
 
     assert scan(f'"{tmp_path}"').files == ["a.py"]
+
+
+def test_read_safe_returns_text_without_a_byte_order_mark(tmp_path):
+    write(tmp_path, "pkg/a.py", b"\xef\xbb\xbfx = 1\n")
+
+    assert read_safe(tmp_path.resolve(), "pkg/a.py") == "x = 1\n"
+
+
+@pytest.mark.parametrize("name, content, reason", [
+    (".env", "TOKEN=fake\n", "possible secret"),
+    ("a.txt", "-----BEGIN PRIVATE KEY-----\n", "possible secret"),
+    (".git/a.txt", "hello\n", "ignored folder"),
+    (".ssh/a.txt", "hello\n", "possible secret"),
+])
+def test_read_safe_refuses_unsafe_files(tmp_path, name, content, reason):
+    write(tmp_path, name, content)
+
+    with pytest.raises(UnsafeFile, match=reason):
+        read_safe(tmp_path.resolve(), name)
+
+
+def test_read_safe_refuses_a_path_outside_the_folder(tmp_path):
+    write(tmp_path, "outside.txt")
+    (tmp_path / "repo").mkdir()
+
+    with pytest.raises(UnsafeFile, match="leaves the folder"):
+        read_safe((tmp_path / "repo").resolve(), "../outside.txt")

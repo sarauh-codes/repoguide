@@ -5,7 +5,8 @@ from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request
 
-from repoguide.scanner import ScanError, scan
+from repoguide.chunker import chunk_repository
+from repoguide.scanner import ScanError
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -41,9 +42,16 @@ def create_app():
         if not isinstance(path, str):
             return jsonify(error="Enter a folder path."), 400
         try:
-            result = scan(path)
+            result = chunk_repository(path)
         except ScanError as error:
             return jsonify(error=str(error)), 400
-        return jsonify(asdict(result))
+        return jsonify(
+            files=result.files,
+            skipped=[asdict(item) for item in result.skipped],
+            chunks=[
+                {"path": c.path, "start_line": c.start_line, "end_line": c.end_line}
+                for c in result.chunks
+            ],
+        )
 
     return app
