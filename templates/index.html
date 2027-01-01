@@ -26,12 +26,15 @@
       <ul id="skipped" class="paths"></ul>
     </section>
 
-    <form>
+    <form id="search-form">
       <label for="question">Your question</label>
-      <textarea id="question" rows="3" placeholder="Where is user login handled?" disabled></textarea>
-      <button type="submit" disabled>Ask</button>
+      <textarea id="question" rows="3" maxlength="500" placeholder="Where is user login handled?" required></textarea>
+      <button type="submit">Search</button>
     </form>
-    <p class="note">Asking questions is not built yet. It arrives after scanning and search.</p>
+    <p class="note">Scan a folder first. Search shows the closest matching code as of the last scan;
+      it does not write an answer yet.</p>
+    <p id="search-message" role="status"></p>
+    <ol id="matches"></ol>
   </main>
   <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 </body>

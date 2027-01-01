@@ -6,16 +6,21 @@ from pathlib import Path
 from flask import Flask, jsonify, render_template, request
 
 from repoguide.chunker import chunk_repository
-from repoguide.scanner import ScanError
+from repoguide.embeddings import ModelError, embed
+from repoguide.scanner import ScanError, resolve_folder
+from repoguide.vector_store import NotIndexed, VectorStore
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
+MAX_QUESTION_CHARS = 500
 
 
-def create_app():
+def create_app(store=None):
     """Build a new Flask app.
 
-    This "app factory" lets each test create its own fresh app.
+    This "app factory" lets each test create its own fresh app, with its own store.
     """
+    if store is None:
+        store = VectorStore(PROJECT_ROOT / "chroma_db", embed)
     app = Flask(
         __name__,
         template_folder=str(PROJECT_ROOT / "templates"),
@@ -45,7 +50,14 @@ def create_app():
             result = chunk_repository(path)
         except ScanError as error:
             return jsonify(error=str(error)), 400
+        # The file list is still useful if the search model cannot be loaded.
+        search_error = None
+        try:
+            store.replace(result.root, result.chunks)
+        except ModelError as error:
+            search_error = str(error)
         return jsonify(
+            search_error=search_error,
             files=result.files,
             skipped=[asdict(item) for item in result.skipped],
             chunks=[
@@ -53,5 +65,24 @@ def create_app():
                 for c in result.chunks
             ],
         )
+
+    @app.post("/api/search")
+    def search():
+        body = request.get_json(silent=True)
+        body = body if isinstance(body, dict) else {}
+        path, question = body.get("path"), body.get("question")
+        if not isinstance(path, str):
+            return jsonify(error="Enter a folder path."), 400
+        if not isinstance(question, str) or not question.strip():
+            return jsonify(error="Enter a question."), 400
+        if len(question) > MAX_QUESTION_CHARS:
+            return jsonify(error=f"Keep the question under {MAX_QUESTION_CHARS} characters."), 400
+        try:
+            chunks = store.search(resolve_folder(path), question.strip())
+        except (ScanError, NotIndexed) as error:
+            return jsonify(error=str(error)), 400
+        except ModelError as error:
+            return jsonify(error=str(error)), 503
+        return jsonify(results=[asdict(c) for c in chunks])
 
     return app

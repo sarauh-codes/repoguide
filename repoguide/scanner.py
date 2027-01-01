@@ -122,8 +122,8 @@ def read_safe(root, relative):
     return _read_checked(root / relative, root)
 
 
-def scan(folder):
-    """List the readable files under `folder`, and what was skipped and why."""
+def resolve_folder(folder):
+    """Turn what the user typed into one real folder path, or raise ScanError."""
     text = str(folder).strip().strip('"')
     if not text:
         raise ScanError("Enter a folder path.")
@@ -132,7 +132,12 @@ def scan(folder):
     root = Path(text).resolve()
     if not root.is_dir():
         raise ScanError("That path is not a folder on this computer.")
+    return root
 
+
+def scan(folder):
+    """List the readable files under `folder`, and what was skipped and why."""
+    root = resolve_folder(folder)
     result = ScanResult(root=root)
 
     def relative(path):

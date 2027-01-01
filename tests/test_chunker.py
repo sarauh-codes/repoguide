@@ -41,7 +41,7 @@ def test_empty_and_blank_files_have_no_chunks(text):
     numbered(200),                      # many short lines: the line limit applies
     numbered(60, width=90),             # long lines: the character limit applies
     ("def f():\n    return 1\n\n" * 60),  # blank lines to break at
-    numbered(5, width=700),             # hardly any room to overlap
+    numbered(5, width=450),             # hardly any room to overlap
 ])
 def test_chunks_match_the_file_and_respect_the_limits(text):
     chunks = chunk_text("a.py", text)

@@ -4,12 +4,13 @@ Later phases turn each piece into an embedding, and cite its lines in answers.
 """
 
 from dataclasses import dataclass
+from pathlib import Path
 
 from repoguide.scanner import ScanError, Skipped, UnsafeFile, read_safe, scan
 
-# The embedding model planned for search reads only about 256 tokens, so pieces
-# are kept small. These are estimates to check against its real token counter.
-MAX_CHUNK_CHARS = 800
+# The embedding model reads only 256 tokens, so pieces are kept small. 500
+# characters fit on the code measured so far; unusually dense text may not.
+MAX_CHUNK_CHARS = 500
 MAX_CHUNK_LINES = 40
 OVERLAP_LINES = 5
 MAX_CHUNKS_PER_FILE = 200
@@ -29,6 +30,7 @@ class RepositoryChunks:
     files: list
     chunks: list
     skipped: list
+    root: Path  # the resolved folder
 
 
 def _lines(text):
@@ -96,7 +98,7 @@ def chunk_text(path, text):
 def chunk_repository(folder):
     """Scan `folder` and chunk every safe file in it."""
     found = scan(folder)
-    result = RepositoryChunks(files=[], chunks=[], skipped=list(found.skipped))
+    result = RepositoryChunks(files=[], chunks=[], skipped=list(found.skipped), root=found.root)
     for path in found.files:
         try:
             chunks = chunk_text(path, read_safe(found.root, path))

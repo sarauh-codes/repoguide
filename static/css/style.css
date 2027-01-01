@@ -44,3 +44,7 @@ button {
 .note { color: #5a6372; font-size: 0.9rem; }
 
 .paths { font-family: ui-monospace, monospace; font-size: 0.9rem; overflow-wrap: anywhere; }
+
+#matches pre { background: #fff; padding: 0.75rem; overflow-x: auto; font-size: 0.85rem; }
+
+.place { margin-bottom: 0.25rem; font-family: ui-monospace, monospace; font-weight: 600; overflow-wrap: anywhere; }
